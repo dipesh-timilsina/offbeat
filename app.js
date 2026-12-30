@@ -50,6 +50,13 @@ function sourceName(response,url){let name=describeUrl(new URL(response.url||url
 async function mediaResponse(url,signal){
  try{return await fetch(url.href,{mode:'cors',credentials:'omit',signal,referrerPolicy:'no-referrer'})}
  catch(error){if(signal.aborted||!(error instanceof TypeError)||url.protocol!=='https:')throw error}
+ const configured=typeof window.OFFBEAT_YTDLP_API==='string'?window.OFFBEAT_YTDLP_API.trim():'';
+ if(configured){
+  const endpoint=new URL('/download',configured);
+  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:url.href}),credentials:'omit',signal,cache:'no-store'});
+  if(!response.ok){let message='The remote media service could not process this source.';try{const data=await response.json();if(typeof data.detail==='string')message=data.detail;else if(typeof data.error==='string')message=data.error}catch{}throw new Error(message)}
+  return response
+ }
  if(url.search)throw new Error('This source is unavailable directly. URLs containing access parameters are not sent through the relay.');
  const endpoint=new URL('./api/media',location.href);
  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:url.href}),credentials:'same-origin',signal,cache:'no-store'});
