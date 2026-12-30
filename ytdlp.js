@@ -75,6 +75,7 @@
     const cancel=()=>controller.abort();
     close.addEventListener('click',cancel,{once:true});
     const customTitle=document.getElementById('urlTitle').value.trim();
+    let saved=0;
     render('Inspecting link with yt-dlp…');
     try {
       const infoResponse=await request('/info',{url:url.href},secret,controller.signal);
@@ -83,7 +84,6 @@
       if (!entries.length) throw new Error('No downloadable media items were found.');
       render('Found '+entries.length+' item(s). Preparing your offline library…');
       const db=await openDatabase();
-      let saved=0;
       for (const entry of entries) {
         if (controller.signal.aborted) throw new DOMException('Canceled','AbortError');
         const title=safeName(customTitle && entries.length===1 ? customTitle : entry.title, entry.index);
@@ -111,7 +111,7 @@
       render(error.name==='AbortError'?'Download canceled.':error.message||'Download failed.');
     } finally {
       close.removeEventListener('click',cancel);
-      if (document.getElementById('urlStatus').textContent.startsWith('Complete')) setTimeout(()=>window.location.reload(),1200);
+      if (saved>0) setTimeout(()=>window.location.reload(),1200);
     }
   }, true);
 })();
