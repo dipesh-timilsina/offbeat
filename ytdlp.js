@@ -111,6 +111,7 @@
       render(error.name==='AbortError'?'Download canceled.':error.message||'Download failed.');
     } finally {
       close.removeEventListener('click',cancel);
+      if (document.getElementById('urlStatus').textContent.startsWith('Complete')) setTimeout(()=>window.location.reload(),1200);
     }
   }, true);
 })();
