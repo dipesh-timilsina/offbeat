@@ -42,6 +42,47 @@
     });
     return item;
   };
+  const receiveBlob = async (response, fileId, report) => {
+    let directory=null, handle=null, writer=null, reader=null, closed=false;
+    const mime=response.headers.get('content-type')||'application/octet-stream';
+    try {
+      if (navigator.storage?.getDirectory) {
+        const root=await navigator.storage.getDirectory();
+        directory=await root.getDirectoryHandle('offbeat-incomplete',{create:true});
+        handle=await directory.getFileHandle(fileId,{create:true});
+        writer=await handle.createWritable();
+      }
+    } catch (error) {
+      if (writer) try { await writer.abort(); } catch {}
+      writer=null; directory=null; handle=null;
+      if (error.name==='QuotaExceededError') throw error;
+    }
+    const chunks=[];
+    reader=response.body?.getReader();
+    if (!reader) throw new Error('Streaming downloads are unavailable in this browser.');
+    let received=0;
+    try {
+      while (true) {
+        const {done,value}=await reader.read();
+        if (done) break;
+        received+=value.byteLength;
+        if (writer) await writer.write(value); else chunks.push(value);
+        if (report) report(received);
+      }
+      if (!received) throw new Error('The media service returned an empty file.');
+      if (writer) {
+        await writer.close(); closed=true;
+        const file=await handle.getFile();
+        return {blob:file.slice(0,file.size,mime),cleanup:async()=>{try{await directory.removeEntry(fileId)}catch{}}};
+      }
+      return {blob:new Blob(chunks,{type:mime}),cleanup:async()=>{chunks.length=0}};
+    } catch (error) {
+      try { await reader.cancel(); } catch {}
+      if (writer&&!closed) try { await writer.abort(); } catch {}
+      if (directory) try { await directory.removeEntry(fileId); } catch {}
+      throw error;
+    }
+  };
   const extType = name => {
     const ext=(name.split('.').pop()||'').toLowerCase();
     return ['mp4','webm','mov','mkv','m4v','ogv','avi','mpg','mpeg','ts','mts','m2ts','3gp','3g2','wmv','asf','flv'].includes(ext) ? 'video' : 'audio';
@@ -93,14 +134,16 @@
           url:url.href,
           ...(info.type==='playlist'?{playlist_index:entry.index}:{})
         },secret,controller.signal);
-        const blob=await response.blob();
-        if (!blob.size) throw new Error('The media service returned an empty file.');
+        const staged=await receiveBlob(response,crypto.randomUUID(),bytes=>render('Downloading '+(saved+1)+' of '+entries.length+': '+title+' · '+(bytes/1048576).toFixed(1)+' MB'));
+        const blob=staged.blob;
+        if (!blob.size) { await staged.cleanup(); throw new Error('The media service returned an empty file.'); }
         const disposition=response.headers.get('content-disposition')||'';
         const match=disposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
         let filename=match?.[1]||match?.[2]||title;
         try { filename=decodeURIComponent(filename); } catch {}
         filename=safeName(filename,entry.index);
-        await save(db,blob,filename,extType(filename),title,entry);
+        try { await save(db,blob,filename,extType(filename),title,entry); }
+        finally { await staged.cleanup(); }
         saved++;
         render('Saved '+saved+' of '+entries.length+' item(s) offline.');
       }
