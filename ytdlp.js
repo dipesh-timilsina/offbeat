@@ -31,9 +31,9 @@
     r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error);
     r.onupgradeneeded=()=>reject(new Error('Offbeat library is not initialized yet. Reload the app.'));
   });
-  const save = async (db, blob, name, type, title) => {
+  const save = async (db, blob, name, type, title, metadata) => {
     const id = crypto.randomUUID();
-    const item = {id,name,title:title||name.replace(/\.[^.]+$/,''),type,size:blob.size,added:Date.now(),favorite:false,lastPlayed:0};
+    const item = {id,name,title:title||name.replace(/\.[^.]+$/,''),type,size:blob.size,added:Date.now(),favorite:false,lastPlayed:0,duration:metadata?.duration||null,thumbnail:metadata?.thumbnail||null,sourceUrl:metadata?.webpage_url||null};
     await new Promise((resolve,reject)=>{
       const tx=db.transaction(['media','blobs'],'readwrite');
       tx.objectStore('media').put(item); tx.objectStore('blobs').put({id,blob});
@@ -99,7 +99,7 @@
         let filename=match?.[1]||match?.[2]||title;
         try { filename=decodeURIComponent(filename); } catch {}
         filename=safeName(filename,entry.index);
-        await save(db,blob,filename,extType(filename),title);
+        await save(db,blob,filename,extType(filename),title,entry);
         saved++;
         render('Saved '+saved+' of '+entries.length+' item(s) offline.');
       }
