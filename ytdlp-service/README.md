@@ -1,13 +1,18 @@
-# Offbeat media-processing service
+# Offbeat yt-dlp service
 
-This optional service runs yt-dlp remotely; users do not install yt-dlp locally. It is designed only for media sources whose owners and platform terms explicitly permit downloading and processing. It does not enable arbitrary YouTube downloading or bypass platform restrictions.
+Personal-use API using the official yt-dlp engine, yt-dlp-ejs, Deno and FFmpeg. Media is downloaded to temporary service storage, streamed to the browser, then removed. It is not a media-hosting service.
 
-## Deploy on Render
+## Deploy to Render
 
-1. In Render, create a new Blueprint and select this repository.
-2. Set the Blueprint root directory to `ytdlp-service` (or create a Docker web service with this directory as its root).
-3. Set `FRONTEND_ORIGIN` to the exact deployed Offbeat origin.
-4. Set `ALLOWED_DOMAINS` to comma-separated domains that explicitly permit downloading (for example, `upload.wikimedia.org`). Do not add domains unless their terms and the content license permit this use.
-5. Deploy and copy the service URL into `config.js` as `window.OFFBEAT_YTDLP_API`.
+Create a Blueprint from this repository and select the root `render.yaml`. Render generates `OFFBEAT_API_KEY`. Keep it private. Configure the frontend with the deployed service URL in `config.js`; the browser asks for the key when importing and retains it only for the current tab session. After deployment, set `OFFBEAT_ALLOWED_ORIGINS` to the exact Offbeat website origin. CORS is not authentication.
 
-The free Render instance may sleep when idle, so the first request can take time. Imports are processed in temporary server storage, streamed back to the browser, and removed afterward. The service limits each import to 500 MB and applies a basic per-IP rate limit. Do not treat this as production-grade abuse protection.
+## API
+
+- `GET /health`
+- `POST /info` with `{"url":"https://..."}` returns a media item or playlist entries.
+- `POST /download` with `{"url":"https://..."}` downloads one media item.
+- For a playlist entry, include `playlist_index` (1-based) and the original playlist URL.
+
+Both POST endpoints require `X-Offbeat-Key`. Only use sources and media you are authorized to download. The service rejects non-public host addresses. Do not expose the API key publicly.
+
+Render's free instance sleeps when idle, has limited memory/CPU and ephemeral storage. Large downloads and some sources may exceed free-tier limits.
