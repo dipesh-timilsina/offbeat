@@ -94,7 +94,7 @@ async def info(payload: LinkRequest, x_offbeat_key: str | None = Header(default=
                 if not entry:
                     continue
                 items.append({
-                    "index": index,
+                    "index": entry.get("playlist_index") or index,
                     "id": entry.get("id"),
                     "title": entry.get("title") or f"Playlist item {index}",
                     "duration": entry.get("duration"),
