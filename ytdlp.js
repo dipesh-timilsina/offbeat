@@ -105,7 +105,7 @@
       }
       db.close();
       render('Complete — '+saved+' item(s) saved to your Offbeat library.');
-      status.textContent=''; form.reset();
+      status.textContent='Complete — '+saved+' item(s) saved offline.'; form.reset();
       window.dispatchEvent(new CustomEvent('offbeat-library-updated'));
     } catch (error) {
       render(error.name==='AbortError'?'Download canceled.':error.message||'Download failed.');
