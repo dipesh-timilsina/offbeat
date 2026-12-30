@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: offbeat-ytdlp
+    runtime: docker
+    plan: free
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_DOMAINS
+        sync: false
+      - key: FRONTEND_ORIGIN
+        value: https://YOUR-OFFBEAT-DOMAIN
