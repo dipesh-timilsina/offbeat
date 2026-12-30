@@ -1,21 +1,20 @@
 # Offbeat
 
-Offline-first audio and video player. No server, account, paid APIs or media uploads.
+Offline-first audio and video library. No account, paid APIs or server-side media storage.
 
-## Run locally
+## Local development
+Run `python3 -m http.server 8000` and open http://localhost:8000. Direct imports work locally. The optional relay runs as a Vercel Node.js function. Service workers require HTTPS or localhost.
 
-Use a local static web server, e.g. `python3 -m http.server 8000`, then open http://localhost:8000. Service workers require HTTPS or localhost.
-
-## Deploy
-
-Import the GitHub repository into a Vercel Hobby project with framework preset Other. No build or install command is needed. Output directory is the repository root.
+## Deployment
+Static frontend and an optional streaming Node.js function on Vercel Hobby. No install or build command. Output directory is the repository root. No paid storage is required.
 
 ## Use
-- Import audio/video files, or authorized direct file URLs supporting CORS. URL imports limited to 512 MB and device quota. Streaming sites, protected services and URL extraction are not supported.
-- IndexedDB stores actual media blobs and metadata locally. App shell is cached by a service worker. After initial online load and successful cache installation, imported audio/video can play offline.
-- Create playlists, favorite items, search, choose queue, shuffle/repeat, use native video controls and supported fullscreen/PiP, Media Session, sleep timer.
-- Playback codec and background support vary by browser and OS. Device storage can be evicted, especially without persistent storage; keep original files. No cloud sync.
-- Uninstalling or clearing site data may remove files. Only import material you have permission to store.
+- Import local audio/video, or authorized direct HTTP(S) media URLs. Download jobs run independently, can be canceled individually, and save completed files automatically. There is no app-imposed size cap; browser quota and source/provider limits still apply.
+- The browser downloads files directly whenever possible; on compatible browsers large downloads are staged to temporary origin-private files, then saved as IndexedDB blobs. Other browsers use memory-backed chunks. Storage may require additional temporary space.
+- If a cross-origin request fails, an optional Vercel relay can stream approved public HTTPS direct files. Default allowlist: `https://upload.wikimedia.org/wikipedia/commons/`. To add a controlled, authorized source, set `OFFBEAT_ALLOWED_MEDIA_PREFIXES` to comma-separated HTTPS URL prefixes ending in slash, with non-root paths. Only approve sources that permit downloading and proxying. Signed URLs, credentials, query parameters, redirects, private addresses, and protected streaming services are not relayed.
+- The relay is subject to Vercel Hobby free quotas and a 300-second Hobby execution timeout. Direct browser downloads are not subject to the relay timeout. The app does not extract or convert streaming-site content.
+- IndexedDB retains actual media blobs and metadata locally. The service worker caches the app shell. After a successful cache installation, imported audio and video can be played offline.
+- Playlists, favorites, search, queue, shuffle/repeat, native video controls, supported fullscreen/PiP and Media Session, sleep timer, and storage settings remain available.
+- Codec and background-playback support vary by browser and OS. Browser-managed storage can be evicted; keep original files. No cloud sync. Clearing site data can erase the library.
 
 Developed by Dipesh Timilsina.
-
