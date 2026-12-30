@@ -20,7 +20,8 @@
       body: JSON.stringify(body), cache:'no-store', credentials:'omit', signal
     });
     if (!response.ok) {
-      let message = 'Media service request failed (' + response.status + ').';
+      if (response.status === 401) sessionStorage.removeItem(KEY_NAME);
+      let message = response.status === 401 ? 'Service key rejected. Submit again and enter the correct key.' : 'Media service request failed (' + response.status + ').';
       try { const data = await response.json(); if (data.detail) message = data.detail; } catch {}
       throw new Error(message);
     }
