@@ -10,6 +10,6 @@ services:
       - key: OFFBEAT_API_KEY
         generateValue: true
       - key: OFFBEAT_ALLOWED_ORIGINS
-        value: "*"
+        value: "https://offbeat-mocha.vercel.app"
       - key: MAX_CONCURRENT_DOWNLOADS
         value: "1"
