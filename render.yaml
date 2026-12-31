@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: offbeat-ytdlp
+    runtime: docker
+    dockerfilePath: ./ytdlp-service/Dockerfile
+    dockerContext: ./ytdlp-service
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: OFFBEAT_API_KEY
+        generateValue: true
+      - key: OFFBEAT_ALLOWED_ORIGINS
+        value: "https://offbeat-mocha.vercel.app,https://offbeat-7i5ehpe0x-dipesh-396f.vercel.app"
+      - key: MAX_CONCURRENT_DOWNLOADS
+        value: "1"
